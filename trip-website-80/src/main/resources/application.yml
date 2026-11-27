@@ -1,0 +1,29 @@
+server:
+  port: 80
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+  tomcat:
+    # 老站点被 80 端口占用时，用 --server.port=8080 覆盖即可
+    uri-encoding: UTF-8
+
+spring:
+  application:
+    name: trip-website
+  mvc:
+    favicon:
+      enabled: false
+
+trip:
+  website:
+    # 页面根目录。留空则依次尝试 src/main/webapp、上一级目录、classpath:/static/
+    webapp-root: ${TRIP_WEBSITE_ROOT:}
+    # 静态资源缓存秒数，开发期建议 0
+    cache-seconds: 0
+
+logging:
+  level:
+    root: INFO
+    com.kawa: INFO

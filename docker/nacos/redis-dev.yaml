@@ -1,0 +1,8 @@
+# 共用的 Redis 配置（所有服务共享同一份 dataId: redis-dev.yaml）
+spring:
+  redis:
+    host: redis
+    port: 6379
+    database: 0
+    timeout: 5000
+    # 注意：不配置 lettuce.pool，否则需要额外引入 commons-pool2 依赖

@@ -1,0 +1,10 @@
+# 七牛云对象存储配置（trip-article 上传图片用）
+# 仓库里只保留占位值；真实 AK/SK 放在 local-env.bat，用 init-qiniu.bat 发布
+qiniu:
+  accessKey: DemoQiniuAccessKey
+  secretKey: DemoQiniuSecretKey
+  bucket: lalala52
+  # 外链域名：留空时上传接口只返回文件 key；绑定 CDN 域名后填 http://xxx.com
+  domainName: ""
+  # 存储区域：auto 自动识别（推荐），也可写 zone0/zone1/zone2/zoneNa0/zoneAs0
+  zone: auto

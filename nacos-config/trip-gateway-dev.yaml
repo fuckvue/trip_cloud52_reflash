@@ -1,0 +1,18 @@
+# trip-gateway 服务（9999）
+# 路由规则写在 trip-gateway-9999/src/main/resources/bootstrap.yml 里（版本化、可直接看），
+# 这里只放网关的通用参数。
+server:
+  port: 9999
+
+spring:
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: 5000
+        # AI 的流式问答可能比较久，这里放宽到 120 秒
+        response-timeout: 120s
+
+logging:
+  level:
+    com.kawa: info
+    org.springframework.cloud.gateway: info

@@ -1,0 +1,26 @@
+server:
+  port: 82
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+  tomcat:
+    uri-encoding: UTF-8
+
+spring:
+  application:
+    name: trip-mgr-website
+  mvc:
+    favicon:
+      enabled: false
+
+trip:
+  website:
+    webapp-root: ${TRIP_WEBSITE_ROOT:}
+    cache-seconds: 0
+
+logging:
+  level:
+    root: INFO
+    com.kawa: INFO

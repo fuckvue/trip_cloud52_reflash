@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小蜂 · 旅行智能体（Agent + MCP + RAG）</title>
+    <style>
+        :root {
+            --bg: #f2faf5;
+            --panel: #ffffff;
+            --panel-2: #f5fbf7;
+            --border: #dcf0e3;
+            --border-strong: #bfe6cd;
+            --text: #1f2d27;
+            --muted: #6b7f75;
+            --brand: #16a34a;
+            --brand-2: #22c55e;
+            --brand-soft: #e8f7ee;
+            --brand-deep: #14532d;
+            --err: #dc2626;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            background: radial-gradient(1100px 520px at 8% -10%, #e4f7ea 0%, var(--bg) 60%);
+            color: var(--text);
+            font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+        }
+
+        /* ---------------- 左侧栏 ---------------- */
+        .sidebar {
+            width: 286px;
+            flex: 0 0 286px;
+            border-right: 1px solid var(--border);
+            background: rgba(255, 255, 255, .82);
+            padding: 22px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .logo { display: flex; align-items: center; gap: 11px; }
+        .logo .dot {
+            width: 36px; height: 36px; border-radius: 11px;
+            background: linear-gradient(135deg, var(--brand-2), var(--brand));
+            display: grid; place-items: center; font-size: 18px;
+            box-shadow: 0 6px 14px rgba(22, 163, 74, .22);
+        }
+        .logo h1 { font-size: 16px; margin: 0; color: #14301f; }
+        .logo p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+
+        .status {
+            font-size: 12px; line-height: 2; color: var(--muted);
+            background: var(--panel-2); border: 1px solid var(--border);
+            border-radius: 12px; padding: 10px 12px;
+        }
+        .status .pill {
+            display: inline-block; padding: 1px 8px; border-radius: 999px;
+            border: 1px solid var(--border-strong); margin-left: 6px;
+            font-size: 11px;
+        }
+        .pill.on { color: var(--brand-deep); background: var(--brand-soft); border-color: var(--border-strong); }
+        .pill.off { color: #92400e; background: #fef6e7; border-color: #fde3b3; }
+
+        .section-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; letter-spacing: .5px; }
+
+        .chips { display: flex; flex-direction: column; gap: 8px; }
+        .chip {
+            text-align: left; cursor: pointer; font-size: 13px;
+            padding: 10px 13px; border-radius: 11px;
+            background: #fff; color: var(--text);
+            border: 1px solid var(--border); transition: .15s;
+            box-shadow: 0 1px 2px rgba(20, 83, 45, .03);
+        }
+        .chip:hover {
+            border-color: var(--brand-2); color: var(--brand-deep);
+            background: var(--brand-soft); transform: translateX(2px);
+        }
+
+        /* ---------------- 主区域 ---------------- */
+        .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+        .topbar {
+            padding: 15px 24px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(255, 255, 255, .75);
+        }
+        .topbar .title { font-size: 14px; font-weight: 600; color: #14301f; }
+        .topbar .links a {
+            color: var(--muted); font-size: 12px; text-decoration: none; margin-left: 16px;
+        }
+        .topbar .links a:hover { color: var(--brand); }
+
+        .chat { flex: 1; overflow-y: auto; padding: 24px; }
+        .chat::-webkit-scrollbar { width: 8px; }
+        .chat::-webkit-scrollbar-thumb { background: #cfe9d8; border-radius: 8px; }
+        .chat-inner { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+        .msg { display: flex; gap: 12px; }
+        .msg .avatar {
+            width: 32px; height: 32px; border-radius: 9px; flex: 0 0 32px;
+            display: grid; place-items: center; font-size: 15px;
+        }
+        .msg.user .avatar { background: #e6f0ff; border: 1px solid #c7dcff; }
+        .msg.bot .avatar {
+            background: var(--brand-soft); border: 1px solid var(--border-strong);
+        }
+
+        .bubble {
+            background: var(--panel); border: 1px solid var(--border);
+            border-radius: 14px; padding: 13px 16px; font-size: 14px; line-height: 1.8;
+            white-space: pre-wrap; word-break: break-word; max-width: 100%;
+            box-shadow: 0 2px 10px rgba(20, 83, 45, .04);
+        }
+        .msg.user .bubble {
+            background: var(--brand-soft); border-color: var(--border-strong);
+            color: var(--brand-deep);
+        }
+
+        .bubble table { border-collapse: collapse; margin: 10px 0; font-size: 13px; width: 100%; }
+        .bubble th, .bubble td { border: 1px solid var(--border); padding: 5px 10px; text-align: left; }
+        .bubble th { background: #ecfdf3; color: var(--brand-deep); font-weight: 600; }
+        .bubble .h { font-weight: 700; font-size: 15px; color: #14301f; margin: 8px 0 4px; }
+        .bubble hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+        .bubble code {
+            background: #f1f7f3; color: #166534; padding: 1px 5px;
+            border-radius: 5px; font-size: 12px;
+        }
+        .bubble strong { color: #14301f; }
+
+        .meta { font-size: 11px; color: var(--muted); margin-top: 7px; }
+
+        details.trace {
+            margin-top: 9px; border: 1px dashed var(--border-strong); border-radius: 11px;
+            padding: 8px 12px; background: #f9fdfa;
+        }
+        details.trace summary { cursor: pointer; font-size: 12px; color: var(--brand); }
+        .tool { margin-top: 8px; font-size: 12px; color: var(--muted); }
+        .tool .name { color: #0e7490; font-weight: 600; }
+        .tool pre {
+            margin: 4px 0 0; padding: 9px; background: #f4f9f6; border: 1px solid var(--border);
+            border-radius: 8px; overflow: auto; max-height: 180px;
+            font-size: 11px; color: #46584e; white-space: pre-wrap;
+        }
+
+        .cites { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+        .cites a {
+            font-size: 12px; color: #15803d; text-decoration: none;
+            border: 1px solid var(--border-strong); border-radius: 999px; padding: 3px 11px;
+            background: #fff; transition: .15s;
+        }
+        .cites a:hover { background: var(--brand-soft); border-color: var(--brand-2); }
+
+        /* ---------------- 联网搜索开关 ---------------- */
+        .composer-bar {
+            display: flex; align-items: center; gap: 10px;
+            max-width: 880px; margin: 0 auto 8px;
+        }
+        .web-toggle {
+            display: inline-flex; align-items: center; gap: 6px;
+            border: 1px solid var(--border); background: #fff; color: var(--muted);
+            border-radius: 16px; padding: 5px 14px; font-size: 13px;
+            cursor: pointer; transition: .15s; font-family: inherit;
+        }
+        .web-toggle .dot { width: 7px; height: 7px; border-radius: 50%; background: #cbd5d0; }
+        .web-toggle:hover { border-color: var(--brand-2); color: var(--brand); }
+        .web-toggle.on {
+            background: #f0fdf4; border-color: var(--brand-2); color: #15803d; font-weight: 600;
+        }
+        .web-toggle.on .dot { background: var(--brand-2); box-shadow: 0 0 0 3px rgba(34,197,94,.18); }
+        .web-hint { font-size: 12px; color: #9fb3aa; }
+
+        /* ---------------- 输入区 ---------------- */
+        .composer {
+            padding: 15px 24px 20px; border-top: 1px solid var(--border);
+            background: rgba(255, 255, 255, .8);
+        }
+        .composer-inner { max-width: 880px; margin: 0 auto; display: flex; gap: 10px; }
+        textarea {
+            flex: 1; resize: none; min-height: 50px; max-height: 150px;
+            background: #fff; color: var(--text);
+            border: 1px solid var(--border-strong); border-radius: 13px;
+            padding: 13px 15px; font-size: 14px; font-family: inherit; outline: none;
+            transition: .15s;
+        }
+        textarea:focus {
+            border-color: var(--brand-2);
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, .12);
+        }
+        button.send {
+            border: none; border-radius: 13px; padding: 0 24px; cursor: pointer;
+            background: linear-gradient(135deg, var(--brand-2), var(--brand));
+            color: #fff; font-size: 14px; font-weight: 600;
+            box-shadow: 0 6px 16px rgba(22, 163, 74, .25);
+            transition: .15s;
+        }
+        button.send:hover:not(:disabled) { transform: translateY(-1px); }
+        button.send:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+
+        .typing { display: inline-flex; gap: 4px; }
+        .typing i {
+            width: 6px; height: 6px; border-radius: 50%; background: var(--brand-2);
+            animation: blink 1.2s infinite;
+        }
+        .typing i:nth-child(2) { animation-delay: .2s; }
+        .typing i:nth-child(3) { animation-delay: .4s; }
+        @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+        @media (max-width: 820px) {
+            .sidebar { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="sidebar">
+    <div class="logo">
+        <div class="dot">🐝</div>
+        <div>
+            <h1>小蜂 · 旅行智能体</h1>
+            <p>Agent + MCP + RAG</p>
+        </div>
+    </div>
+
+    <div class="status" id="status">正在检查服务…</div>
+
+    <div>
+        <div class="section-title">试试这些问题</div>
+        <div class="chips" id="chips">
+            <button class="chip">广州长隆亲子游怎么安排？</button>
+            <button class="chip">攻略热度榜前 5 是哪些？</button>
+            <button class="chip">成都有什么好吃的？</button>
+            <button class="chip">一共有多少篇攻略和游记？</button>
+            <button class="chip">推荐几篇广州三天两夜的游记</button>
+        </div>
+    </div>
+
+    <div style="margin-top:auto; font-size:11px; color:var(--muted); line-height:1.9;">
+        回答基于平台真实的攻略/游记数据<br>
+        检索：向量余弦 + BM25 混合
+    </div>
+</div>
+
+<div class="main">
+    <div class="topbar">
+        <div class="title">旅行问答</div>
+        <div class="links">
+            <a href="/ai/rag/search?q=%E5%B9%BF%E5%B7%9E&topK=5" target="_blank">检索调试</a>
+            <a href="/ai/kb.html" target="_blank">文档知识库</a>
+            <a href="/ai/tools" target="_blank">工具清单</a>
+            <a href="/ai/health" target="_blank">健康检查</a>
+            <a href="#" id="clearBtn">清空会话</a>
+        </div>
+    </div>
+
+    <div class="chat" id="chat">
+        <div class="chat-inner" id="messages">
+            <div class="msg bot">
+                <div class="avatar">🐝</div>
+                <div>
+                    <div class="bubble">你好，我是小蜂 🐝
+我可以基于平台里的攻略和游记回答旅行问题：行程怎么安排、哪里好吃、住哪儿方便、有哪些热门攻略。
+
+想直接看效果，点左边的示例问题就行～</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="composer">
+        <div class="composer-bar">
+            <button type="button" class="web-toggle" id="webToggle" title="知识库不够时联网搜索">
+                <span class="dot"></span>🌐 联网搜索
+            </button>
+            <span class="web-hint" id="webHint">知识库没有的内容会去网上找</span>
+        </div>
+        <div class="composer-inner">
+            <textarea id="input" placeholder="问我任何旅行问题，例如：广州长隆亲子游怎么安排？（Enter 发送，Shift+Enter 换行）"></textarea>
+            <button class="send" id="send">发送</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 页面在 8060 上运行，攻略详情在 80 端口的站点上
+    const SITE_BASE = 'http://127.0.0.1:80';
+    const sessionId = 'web-' + Math.random().toString(36).slice(2, 10);
+
+    const input = document.getElementById('input');
+    const sendBtn = document.getElementById('send');
+    const messages = document.getElementById('messages');
+    const chat = document.getElementById('chat');
+
+    /* ---------------- 健康检查 ---------------- */
+    fetch('/ai/health').then(r => r.json()).then(res => {
+        const d = res.data || {};
+        const llm = d.llmConfigured
+            ? `<span class="pill on">已接入大模型</span>`
+            : `<span class="pill off">规则引擎兜底</span>`;
+        document.getElementById('status').innerHTML =
+            `模型：${d.llmModel || '-'} ${llm}<br>` +
+            `向量：${d.embeddingModel || '-'}（${d.embeddingDim || 0} 维）<br>` +
+            `工具：${d.tools || 0} 个 ｜ 知识块：${(d.rag && d.rag.chunksInMemory) || 0}`;
+        if (d.domain === 'ota') {
+            applyOtaTheme();
+        } else if (d.domain === 'doc') {
+            applyDocTheme();
+        }
+    }).catch(() => {
+        document.getElementById('status').textContent = '服务未就绪';
+    });
+
+    /* ---------------- 示例问题 ---------------- */
+    document.querySelectorAll('.chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+            input.value = btn.textContent;
+            send();
+        });
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', async (e) => {
+        e.preventDefault();
+        await fetch('/ai/session/clear?sessionId=' + encodeURIComponent(sessionId), {method: 'POST'});
+        messages.innerHTML = '';
+        addBot('会话已清空，可以重新开始问了。');
+    });
+
+    /* ---------------- 发送 ---------------- */
+    /* 联网搜索开关：状态记在 localStorage，刷新后保持 */
+    let webSearchOn = localStorage.getItem('ai_web_search') === '1';
+    // 支持 ?web=1 直接开联网（演示/截图用）
+    if (/[?&]web=1/.test(location.search)) { webSearchOn = true; }
+    const webToggle = document.getElementById('webToggle');
+    const webHint = document.getElementById('webHint');
+    function renderWebToggle() {
+        webToggle.classList.toggle('on', webSearchOn);
+        webHint.textContent = webSearchOn
+            ? '知识库和网上都会查（多花几秒）'
+            : '知识库没有的内容会去网上找';
+    }
+    webToggle.addEventListener('click', () => {
+        webSearchOn = !webSearchOn;
+        localStorage.setItem('ai_web_search', webSearchOn ? '1' : '0');
+        renderWebToggle();
+    });
+    renderWebToggle();
+
+    sendBtn.addEventListener('click', send);
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            send();
+        }
+    });
+
+    async function send() {
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+        addUser(text);
+        const bubble = addBot('<span class="typing"><i></i><i></i><i></i></span>', true);
+        sendBtn.disabled = true;
+
+        let answer = '';
+        let started = false;
+        let finished = false;
+
+        try {
+            await streamChat(text, {
+                onMeta: () => {},
+                onDelta: (t) => {
+                    if (!started) { started = true; bubble.innerHTML = ''; }
+                    answer += t;
+                    bubble.innerHTML = mdToHtml(answer);
+                    chat.scrollTop = chat.scrollHeight;
+                },
+                onReset: () => {
+                    answer = '';
+                    started = false;
+                    bubble.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+                },
+                onDone: (data) => {
+                    finished = true;
+                    answer = data.answer || answer;
+                    renderAnswer(bubble, data);
+                    chat.scrollTop = chat.scrollHeight;
+                },
+                onError: (msg) => {
+                    finished = true;
+                    bubble.innerHTML = '出错了：' + msg;
+                }
+            });
+        } catch (err) {
+            // 流式不可用（例如经过不支持 SSE 的代理）就退回一次性接口
+            if (!finished) {
+                try {
+                    const resp = await fetch('/ai/chat', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({sessionId, message: text, webSearch: webSearchOn})
+                    });
+                    const json = await resp.json();
+                    if (json.code === 200) {
+                        renderAnswer(bubble, json.data);
+                    } else {
+                        bubble.innerHTML = '出错了：' + (json.msg || '未知错误');
+                    }
+                } catch (e2) {
+                    bubble.innerHTML = '请求失败：' + e2.message;
+                }
+            }
+        } finally {
+            sendBtn.disabled = false;
+            chat.scrollTop = chat.scrollHeight;
+        }
+    }
+
+    /* 解析 POST 回来的 SSE 流（EventSource 不支持 POST，只能自己读流） */
+    async function streamChat(text, handlers) {
+        const resp = await fetch('/ai/chat/stream', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'Accept': 'text/event-stream'},
+            body: JSON.stringify({sessionId, message: text, webSearch: webSearchOn})
+        });
+        if (!resp.ok || !resp.body) {
+            throw new Error('HTTP ' + resp.status);
+        }
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+
+        while (true) {
+            const {value, done} = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, {stream: true});
+
+            let idx;
+            while ((idx = buffer.indexOf('\n\n')) >= 0) {
+                const frame = buffer.slice(0, idx);
+                buffer = buffer.slice(idx + 2);
+                dispatch(frame, handlers);
+            }
+        }
+        if (buffer.trim()) dispatch(buffer, handlers);
+    }
+
+    function dispatch(frame, handlers) {
+        let event = 'message';
+        const dataLines = [];
+        frame.split('\n').forEach(line => {
+            if (line.startsWith('event:')) {
+                event = line.slice(6).trim();
+            } else if (line.startsWith('data:')) {
+                dataLines.push(line.slice(5).trim());
+            }
+        });
+        if (!dataLines.length) return;
+        let payload;
+        try {
+            payload = JSON.parse(dataLines.join('\n'));
+        } catch (e) {
+            return;
+        }
+        if (event === 'delta') handlers.onDelta(payload.text || '');
+        else if (event === 'reset') handlers.onReset();
+        else if (event === 'done') handlers.onDone(payload);
+        else if (event === 'error') handlers.onError(payload.message || '未知错误');
+        else if (event === 'meta') handlers.onMeta(payload);
+    }
+
+    /* ---------------- 渲染 ---------------- */
+    function addUser(text) {
+        const wrap = document.createElement('div');
+        wrap.className = 'msg user';
+        wrap.innerHTML = `<div class="avatar">🙋</div><div><div class="bubble"></div></div>`;
+        wrap.querySelector('.bubble').textContent = text;
+        messages.appendChild(wrap);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    function addBot(html, raw) {
+        const wrap = document.createElement('div');
+        wrap.className = 'msg bot';
+        wrap.innerHTML = `<div class="avatar">🐝</div><div><div class="bubble"></div></div>`;
+        const bubble = wrap.querySelector('.bubble');
+        if (raw) {
+            bubble.innerHTML = html;
+        } else {
+            bubble.textContent = html;
+        }
+        messages.appendChild(wrap);
+        chat.scrollTop = chat.scrollHeight;
+        return bubble;
+    }
+
+    function renderAnswer(bubble, data) {
+        bubble.innerHTML = mdToHtml(data.answer || '（没有内容）');
+
+        const box = bubble.parentElement;
+
+        if (data.toolCalls && data.toolCalls.length) {
+            const details = document.createElement('details');
+            details.className = 'trace';
+            const total = data.toolCalls.reduce((s, t) => s + (t.costMs || 0), 0);
+            details.innerHTML = `<summary>Agent 调用了 ${data.toolCalls.length} 次工具（共 ${total} ms）</summary>`;
+            data.toolCalls.forEach(t => {
+                const div = document.createElement('div');
+                div.className = 'tool';
+                div.innerHTML = `<div><span class="name">${t.name}</span> · ${t.costMs} ms ${t.error ? '· <span style="color:#dc2626">失败</span>' : ''}</div>`;
+                const pre = document.createElement('pre');
+                pre.textContent = '参数: ' + (t.arguments || '{}') + '\n结果: ' + (t.result || '');
+                div.appendChild(pre);
+                details.appendChild(div);
+            });
+            box.appendChild(details);
+        }
+
+        if (data.citations && data.citations.length) {
+            const answer = data.answer || '';
+            const cited = data.citations.filter(c => c.title && answer.includes(c.title));
+            const list = (cited.length ? cited : data.citations).slice(0, 8);
+            const cites = document.createElement('div');
+            cites.className = 'cites';
+            list.forEach(c => {
+                const a = document.createElement('a');
+                a.href = SITE_BASE + (c.url || '#');
+                a.target = '_blank';
+                a.textContent = docLabel(c.docType) + (c.title || '');
+                cites.appendChild(a);
+            });
+            box.appendChild(cites);
+        }
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = `模型：${data.model}${data.fallback ? '（未配置大模型，已降级）' : ''} ｜ 耗时 ${data.costMs} ms`;
+        box.appendChild(meta);
+    }
+
+    /* 引用来源的类型标签：旅游是攻略/游记，OTA 是手册/工单/故障码 */
+    function docLabel(type) {
+        if (type === 'travel') return '游记 · ';
+        if (type === 'ota_manual') return '手册 · ';
+        if (type === 'ota_ticket') return '工单 · ';
+        if (type === 'ota_faq') return 'FAQ · ';
+        if (type === 'ota_fault') return '故障码 · ';
+        if (type === 'kb') return '文档 · ';
+        if (type === 'web') return '网页 · ';
+        return '攻略 · ';
+    }
+    /* ---------------- 轻量 Markdown 渲染（先转义再格式化，避免 XSS） ---------------- */
+    function esc(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function inlineMd(s) {
+        return s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                // 链接：[文字](https://...)，联网搜索的引用会用到
+                .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+                    '<a href="$2" target="_blank" rel="noreferrer noopener">$1</a>');
+    }
+
+    function splitRow(line) {
+        return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(x => x.trim());
+    }
+
+    function mdToHtml(text) {
+        const lines = esc(text).split('\n');
+        const out = [];
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            // 表格（| a | b | 后面跟一行 |---|）
+            if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+                const head = splitRow(line);
+                i += 2;
+                const rows = [];
+                while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
+                    rows.push(splitRow(lines[i]));
+                    i++;
+                }
+                i--;
+                out.push('<table><thead><tr>' + head.map(h => `<th>${inlineMd(h)}</th>`).join('') + '</tr></thead><tbody>'
+                    + rows.map(r => '<tr>' + r.map(c => `<td>${inlineMd(c)}</td>`).join('') + '</tr>').join('')
+                    + '</tbody></table>');
+                continue;
+            }
+            if (/^#{1,6}\s+/.test(line)) {
+                out.push(`<div class="h">${inlineMd(line.replace(/^#{1,6}\s+/, ''))}</div>`);
+                continue;
+            }
+            if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) {
+                out.push('<hr>');
+                continue;
+            }
+            out.push(inlineMd(line));
+        }
+        return out.join('\n');
+    }
+
+    /* ---------------- 文档知识库主题：Java 面试答疑 ---------------- */
+    function applyDocTheme() {
+        document.title = 'Java 面试答疑 · 文档知识库';
+        var h1 = document.querySelector('.logo h1');
+        if (h1) h1.textContent = 'Java 面试答疑';
+        var sub = document.querySelector('.logo p');
+        if (sub) sub.textContent = '基于导入文档 · Agent + MCP + RAG';
+        var title = document.querySelector('.topbar .title');
+        if (title) title.textContent = '文档问答';
+
+        var bubble = document.querySelector('.msg.bot .bubble');
+        if (bubble) {
+            bubble.textContent = '你好，我是 Java 面试答疑助手 📚\n我的知识来自你导入的文档（面试题总结、八股资料等），回答会标明引用来源。\n\n先去「文档知识库」上传 PDF / Word，再回来问我问题。';
+        }
+        var chips = document.getElementById('chips');
+        if (chips) {
+            chips.innerHTML = '';
+            [
+                'HashMap 的扩容机制？',
+                '线程池的核心参数有哪些？',
+                'JVM 内存模型讲一下',
+                'MySQL 索引为什么用 B+ 树？',
+                '知识库里导入了哪些文档？'
+            ].forEach(function (text) {
+                var b = document.createElement('button');
+                b.className = 'chip';
+                b.textContent = text;
+                b.addEventListener('click', function () { input.value = text; send(); });
+                chips.appendChild(b);
+            });
+        }
+        var ta = document.getElementById('input');
+        if (ta) ta.placeholder = '问一个 Java 面试题，例如：ThreadLocal 内存泄漏怎么产生的？';
+        var foot = document.querySelector('.sidebar div[style]');
+        if (foot) foot.innerHTML = '回答基于导入的文档（面试题/八股资料）<br>检索：向量余弦 + BM25 混合';
+    }
+
+    /* ---------------- OTA 领域主题：同一个页面，按后端 domain 切换文案 ---------------- */
+    function applyOtaTheme() {
+        document.title = 'OTA 运维助手 · 车载升级排障';
+        var h1 = document.querySelector('.logo h1');
+        if (h1) h1.textContent = 'OTA 运维助手';
+        var sub = document.querySelector('.logo p');
+        if (sub) sub.textContent = '鸿蒙智行车云 · Agent + MCP + RAG';
+        var title = document.querySelector('.topbar .title');
+        if (title) title.textContent = '车载 OTA 排障问答';
+
+        var bubble = document.querySelector('.msg.bot .bubble');
+        if (bubble) {
+            bubble.textContent = '你好，我是 OTA 运维助手 🚗\n可以帮你查：车辆与部件版本、OTA 升级任务进展、故障码含义与处理建议、升级手册和历史工单案例。\n\n例如：「TBOX 升级卡在 62% 报 E1041 怎么办」「LDC613P23R1000002 现在什么情况」。';
+        }
+        var chips = document.getElementById('chips');
+        if (chips) {
+            chips.innerHTML = '';
+            [
+                'TBOX 升级卡在 62% 报 E1041 怎么处理？',
+                'LDC613P23R1000002 这台车现在什么情况？',
+                'E2057 MCU 进入升级模式超时是什么原因？',
+                'OTA 版本回滚是怎么触发的？',
+                '现在整体有多少失败任务？'
+            ].forEach(function (text) {
+                var b = document.createElement('button');
+                b.className = 'chip';
+                b.textContent = text;
+                b.addEventListener('click', function () { input.value = text; send(); });
+                chips.appendChild(b);
+            });
+        }
+        var ta = document.getElementById('input');
+        if (ta) ta.placeholder = '问 OTA 相关问题，例如：E1041 怎么处理？（Enter 发送）';
+        var foot = document.querySelector('.sidebar div[style]');
+        if (foot) foot.innerHTML = '回答基于 OTA 运维知识库（手册/工单/故障码）<br>检索：向量余弦 + BM25 混合';
+    }
+    // 支持 ?q=xxx 自动提问，方便演示和截图
+    const preset = new URLSearchParams(location.search).get('q');
+    if (preset) {
+        input.value = preset;
+        setTimeout(send, 300);
+    }
+</script>
+</body>
+</html>

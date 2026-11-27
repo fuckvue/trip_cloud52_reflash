@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kawa.mapper.StrategyRankMapper">
+
+    <resultMap id="BaseResultMap" type="com.kawa.entity.StrategyRank">
+        <id property="id" column="id" jdbcType="BIGINT"/>
+        <result property="destId" column="dest_id" jdbcType="BIGINT"/>
+        <result property="destName" column="dest_name" jdbcType="VARCHAR"/>
+        <result property="strategyId" column="strategy_id" jdbcType="BIGINT"/>
+        <result property="strategyTitle" column="strategy_title" jdbcType="VARCHAR"/>
+        <result property="type" column="type" jdbcType="INTEGER"/>
+        <result property="statisTime" column="statis_time" jdbcType="TIMESTAMP"/>
+        <result property="statisnum" column="statisnum" jdbcType="BIGINT"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,dest_id,dest_name,
+        strategy_id,strategy_title,type,
+        statis_time,statisnum
+    </sql>
+</mapper>

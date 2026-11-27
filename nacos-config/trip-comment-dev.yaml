@@ -1,0 +1,22 @@
+# trip-comment 服务（8040）：评论用 MongoDB，评论配图存本地磁盘
+server:
+  port: 8040
+
+spring:
+  data:
+    mongodb:
+      uri: mongodb://127.0.0.1:27017/trip_comment
+  servlet:
+    multipart:
+      # 评论配图上传（前端会先压缩到 1MB 以内）
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+# 评论配图存放目录（相对启动目录），通过 /comments/images/** 对外提供
+comment:
+  upload:
+    dir: uploads/comments
+
+logging:
+  level:
+    com.kawa: info

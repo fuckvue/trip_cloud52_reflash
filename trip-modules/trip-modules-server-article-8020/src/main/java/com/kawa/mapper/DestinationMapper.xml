@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kawa.mapper.DestinationMapper">
+
+    <resultMap id="BaseResultMap" type="com.kawa.entity.Destination">
+        <id property="id" column="id" jdbcType="BIGINT"/>
+        <result property="name" column="name" jdbcType="VARCHAR"/>
+        <result property="english" column="english" jdbcType="VARCHAR"/>
+        <result property="coverUrl" column="cover_url" jdbcType="VARCHAR"/>
+        <result property="info" column="info" jdbcType="VARCHAR"/>
+        <result property="parentName" column="parent_name" jdbcType="VARCHAR"/>
+        <result property="parentId" column="parent_id" jdbcType="BIGINT"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,name,english,
+        cover_url,info,parent_name,
+        parent_id
+    </sql>
+    <!--查询热门数据-->
+    <!--用户端-热门目的地-->
+    <select id="hotList" resultType="com.kawa.entity.Destination">
+        SELECT
+        province.id,
+        province.NAME,
+        city.id as cid,
+        city.NAME as cname
+        FROM
+        destination province
+        LEFT JOIN destination city ON city.parent_id = province.id
+        <where>
+
+            <if test="rid == -1">
+                province.parent_id = 1
+            </if>
+
+            <if test="rid > 0">
+                and province.id in
+                <foreach collection="ids" open="(" separator="," close=")" item="id">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+</mapper>

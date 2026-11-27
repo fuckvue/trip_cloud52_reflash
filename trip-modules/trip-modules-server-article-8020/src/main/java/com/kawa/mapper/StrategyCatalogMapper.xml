@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kawa.mapper.StrategyCatalogMapper">
+
+    <resultMap id="BaseResultMap" type="com.kawa.entity.StrategyCatalog">
+        <id property="id" column="id" jdbcType="BIGINT"/>
+        <result property="name" column="name" jdbcType="VARCHAR"/>
+        <result property="destId" column="dest_id" jdbcType="BIGINT"/>
+        <result property="state" column="state" jdbcType="INTEGER"/>
+        <result property="seq" column="seq" jdbcType="INTEGER"/>
+        <result property="destName" column="dest_name" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,name,dest_id,
+        state,seq,dest_name
+    </sql>
+
+
+    <!--一对多映射-->
+    <!--一个目的地对应多个攻略分类-->
+    <resultMap id="myGroups" type="com.kawa.vo.StrategyCatalogGroup">
+        <id column="dest_id" property="destId"/>
+        <result column="dest_name" property="destName"/>
+
+        <collection property="catalogList" ofType="com.kawa.entity.StrategyCatalog">
+            <id column="sc_id" property="id"/>
+            <result column="sc_name" property="name"/>
+            <result column="dest_id" property="destId"/>
+            <result column="dest_name" property="destName"/>
+            <result column="sc_seq" property="seq"/>
+            <result column="sc_state" property="state"/>
+        </collection>
+    </resultMap>
+
+    <!--营运端-添加攻略文章时候展示 攻略分类列表-->
+    <select id="groups" resultMap="myGroups">
+        SELECT
+            sc2.dest_id,
+            sc2.dest_name,
+            sc1.id sc_id,
+            sc1.NAME sc_name,
+            sc1.seq sc_seq,
+            sc1.state sc_state
+        FROM
+            strategy_catalog sc1
+            LEFT JOIN strategy_catalog sc2 ON sc1.dest_id = sc2.dest_id
+        WHERE
+            sc1.state = 0
+        GROUP BY
+            sc1.id
+    </select>
+</mapper>

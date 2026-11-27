@@ -1,0 +1,6 @@
+# 共用的 JWT 配置（user / article / comment 服务共享）
+jwt:
+  # 签名密钥，生产环境请换成随机长串并通过环境变量注入
+  secret: trip-cloud-52-jwt-secret-please-change-in-prod
+  # 过期时间（毫秒），2 小时
+  expireTime: 7200000

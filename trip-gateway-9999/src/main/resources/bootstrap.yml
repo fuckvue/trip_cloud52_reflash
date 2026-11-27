@@ -1,0 +1,116 @@
+spring:
+  application:
+    name: trip-gateway
+
+  cloud:
+    nacos:
+      server-addr: 127.0.0.1:8848 #nacos中心地址
+      config:
+        file-extension: yaml # 配置文件格式
+        namespace: trip-cloud-namespace-id
+
+    gateway: #网关配置跨域
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+
+      routes:
+        #路由规则的唯一表示
+        - id: user_route   #用户微服务路由规则
+          # uri: 路由转发的路径，匹配到的请求最终转发到哪里去
+          # lb == load balance == 负载均衡
+          uri: lb://trip-user
+          # 断言: 匹配规则，按照设置的断言规则进行匹配，如果匹配成功，则将请求转发到 uri 上
+          predicates:
+            - Path=/users/**
+          # StripPrefix: 跳过前缀的过滤器，此处配置为 1 则表示在转发请求前，自动将第一个前缀删除
+          # 例如: 请求地址为 /product-serv/products/1，此时将前缀删除后，会变成 /products/1
+          filters:
+            - StripPrefix=1
+            #路由规则的唯一表示
+
+        - id: comment_route   #用户微服务路由规则
+          # uri: 路由转发的路径，匹配到的请求最终转发到哪里去
+          # lb == load balance == 负载均衡
+          uri: lb://trip-comment
+          # 断言: 匹配规则，按照设置的断言规则进行匹配，如果匹配成功，则将请求转发到 uri 上
+          predicates:
+            - Path=/comment/**
+          # StripPrefix: 跳过前缀的过滤器，此处配置为 1 则表示在转发请求前，自动将第一个前缀删除
+          # 例如: 请求地址为 /product-serv/products/1，此时将前缀删除后，会变成 /products/1
+          filters:
+            - StripPrefix=1
+
+
+          #路由规则的唯一表示
+        - id: article_route   #用户微服务路由规则
+          # uri: 路由转发的路径，匹配到的请求最终转发到哪里去
+          # lb == load balance == 负载均衡
+          uri: lb://trip-article
+          # 断言: 匹配规则，按照设置的断言规则进行匹配，如果匹配成功，则将请求转发到 uri 上
+          predicates:
+            - Path=/article/**
+          # StripPrefix: 跳过前缀的过滤器，此处配置为 1 则表示在转发请求前，自动将第一个前缀删除
+          # 例如: 请求地址为 /product-serv/products/1，此时将前缀删除后，会变成 /products/1
+          filters:
+            - StripPrefix=1
+
+        #路由规则的唯一表示
+        - id: comment_route   #用户微服务路由规则
+          # uri: 路由转发的路径，匹配到的请求最终转发到哪里去
+          # lb == load balance == 负载均衡
+          uri: lb://trip-comment
+          # 断言: 匹配规则，按照设置的断言规则进行匹配，如果匹配成功，则将请求转发到 uri 上
+          predicates:
+            - Path=/comment/**
+          # StripPrefix: 跳过前缀的过滤器，此处配置为 1 则表示在转发请求前，自动将第一个前缀删除
+          # 例如: 请求地址为 /product-serv/products/1，此时将前缀删除后，会变成 /products/1
+          filters:
+            - StripPrefix=1
+
+        #路由规则的唯一表示
+        - id: search_route   #用户微服务路由规则
+          # uri: 路由转发的路径，匹配到的请求最终转发到哪里去
+          # lb == load balance == 负载均衡
+          uri: lb://trip-search
+          # 断言: 匹配规则，按照设置的断言规则进行匹配，如果匹配成功，则将请求转发到 uri 上
+          predicates:
+            - Path=/search/**
+          # StripPrefix: 跳过前缀的过滤器，此处配置为 1 则表示在转发请求前，自动将第一个前缀删除
+          # 例如: 请求地址为 /product-serv/products/1，此时将前缀删除后，会变成 /products/1
+          filters:
+            - StripPrefix=1
+
+        # ===================== AI 智能体服务 =====================
+        # AI 服务自己的接口就是以 /ai 开头（/ai/chat、/ai/rag/**），
+        # 所以这里不加 StripPrefix，原样转发。
+        - id: ai_route
+          uri: lb://trip-ai-agent
+          predicates:
+            - Path=/ai/**
+
+        # MCP 端点：Streamable HTTP (/mcp) + 老版 HTTP+SSE (/sse、/message)
+        - id: mcp_route
+          uri: lb://trip-ai-agent
+          predicates:
+            - Path=/mcp,/sse,/message
+
+  # 配置文件的环境
+  profiles:
+    # 使用哪一种环境
+    active: dev # 环境标识
+
+# nacos config 远程找配置文件时的规则
+# 1. 应用程序名称.后缀 => trip-gateway.yaml
+# 2. 应用程序名称-环境.后缀 => trip-gateway-dev.yaml
+# 3. 应用程序名称 => trip-gateway

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <groupId>com.kawa</groupId>
+        <artifactId>trip_cloud_52</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>trip-ai-agent-8060</artifactId>
+
+    <description>
+        AI 智能体服务（8060）
+        1) Agent：带工具调用（function calling）的旅行助手编排循环，无大模型 key 时自动降级为规则引擎
+        2) MCP ：内置 MCP(Model Context Protocol) 服务端，支持 Streamable HTTP 与老版 HTTP+SSE 两种传输
+        3) RAG ：把攻略/游记/Html 正文切块向量化，落库 MySQL，混合检索（向量余弦 + BM25）
+    </description>
+
+    <dependencies>
+        <!-- 复用项目公共返回体 R / 业务异常 -->
+        <dependency>
+            <groupId>com.kawa</groupId>
+            <artifactId>trip-common-core</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- JdbcTemplate：AI 模块只读业务库做检索，不复用各服务的 Mapper -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+
+        <!-- 注册到 Nacos，网关才能用 lb://trip-ai-agent 转发；
+             默认关闭，独立运行时不依赖 Nacos（NACOS_ENABLED=true 打开） -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+        </dependency>
+
+        <!-- 文档知识库：PDF / Word 解析 -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>2.0.27</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>4.1.2</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>trip-ai-agent-8060</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.kawa.AiApplication_8060</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

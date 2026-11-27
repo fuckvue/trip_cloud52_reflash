@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>trip-modules</artifactId>
+        <groupId>com.kawa</groupId>
+        <version>1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>trip-module-server-user-8010</artifactId>
+
+    <description>用户微服务</description>
+
+    <dependencies>
+        <!--将 user-api 工程作为jar包 导入本工程中-->
+        <dependency>
+            <groupId>com.kawa</groupId>
+            <artifactId>trip-modules-api-user</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+
+        <!--mysql-->
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+        </dependency>
+
+        <!--引入redis-->
+        <dependency>
+            <groupId>com.kawa</groupId>
+            <artifactId>trip-common-redis</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+
+        <!-- 阿里云短信发送依赖 -->
+        <dependency>
+            <groupId>com.aliyun</groupId>
+            <artifactId>dysmsapi20170525</artifactId>
+            <version>2.0.4</version>
+        </dependency>
+
+        <!--用户鉴权的工程-->
+        <dependency>
+            <groupId>com.kawa</groupId>
+            <artifactId>trip-common-auth</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+    </dependencies>
+
+
+    <!--配置Maven静态资源过滤问题！ 加入该配置,dao层写SQL的xml文件可以放在src下-->
+    <build>
+        <resources>
+            <!-- 默认资源目录：bootstrap.yml 等配置必须打包进 jar -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+            </resource>
+            <resource>
+                <directory>src/main/java</directory><!--所在的目录-->
+                <includes><!--包括目录下的.properties,.xml文件都会扫描到-->
+                    <include>**/*.xml</include>
+                </includes>
+                <filtering>false</filtering>
+            </resource>
+        </resources>
+    </build>
+
+
+</project>

@@ -1,0 +1,11 @@
+﻿**/target/
+**/logs/
+**/uploads/
+1_项目课件/
+2_资料/
+3_工具/
+docs/
+.git/
+*.log
+local-env.bat
+docker/init/

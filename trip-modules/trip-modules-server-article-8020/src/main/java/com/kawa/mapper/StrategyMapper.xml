@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kawa.mapper.StrategyMapper">
+
+    <resultMap id="BaseResultMap" type="com.kawa.entity.Strategy">
+    <id property="id" column="id" jdbcType="BIGINT"/>
+        <result property="destId" column="dest_id" jdbcType="BIGINT"/>
+        <result property="destName" column="dest_name" jdbcType="VARCHAR"/>
+        <result property="themeId" column="theme_id" jdbcType="BIGINT"/>
+        <result property="themeName" column="theme_name" jdbcType="VARCHAR"/>
+        <result property="catalogId" column="catalog_id" jdbcType="BIGINT"/>
+        <result property="catalogName" column="catalog_name" jdbcType="VARCHAR"/>
+        <result property="title" column="title" jdbcType="VARCHAR"/>
+        <result property="subTitle" column="sub_title" jdbcType="VARCHAR"/>
+        <result property="summary" column="summary" jdbcType="VARCHAR"/>
+        <result property="coverUrl" column="cover_url" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="isabroad" column="isabroad" jdbcType="INTEGER"/>
+        <result property="viewnum" column="viewnum" jdbcType="INTEGER"/>
+        <result property="replynum" column="replynum" jdbcType="INTEGER"/>
+        <result property="favornum" column="favornum" jdbcType="INTEGER"/>
+        <result property="sharenum" column="sharenum" jdbcType="INTEGER"/>
+        <result property="thumbsupnum" column="thumbsupnum" jdbcType="INTEGER"/>
+        <result property="state" column="state" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,dest_id,dest_name,
+        theme_id,theme_name,catalog_id,
+        catalog_name,title,sub_title,
+        summary,cover_url,create_time,
+        isabroad,viewnum,replynum,
+        favornum,sharenum,thumbsupnum,
+        state
+    </sql>
+
+
+    <resultMap id="queryBydestIdMap" type="com.kawa.entity.StrategyCatalog">
+        <id property="id" column="catalog_id"/>
+        <result property="name" column="catalog_name"/>
+        <collection property="strategies" ofType="com.kawa.entity.Strategy">
+            <id column="s_id" property="id"/>
+            <result column="s_title" property="title"/>
+        </collection>
+    </resultMap>
+
+
+    <!--用户端-目的地-地区攻略的概述-->
+    <select id="groups" resultMap="queryBydestIdMap">
+       SELECT
+            t.catalog_id,
+            t.catalog_name,
+            s.id s_id,
+            s.title s_title
+        FROM
+            ( SELECT catalog_id, catalog_name FROM strategy WHERE dest_id = #{destId} GROUP BY catalog_id ) t
+            inner JOIN strategy s ON t.catalog_id = s.catalog_id
+
+    </select>
+    <!--用户端 通用的 查询国内外全部旅游攻略导航-->
+    <select id="conditions" resultType="com.kawa.vo.StrategyCondition">
+       SELECT
+            dest_id refid,
+            dest_name NAME,
+            COUNT(*) total
+        FROM
+            strategy
+        WHERE
+            isabroad = #{abroadNo}
+        GROUP BY
+            dest_id,
+            dest_name
+        ORDER BY
+            total DESC
+    </select>
+    <!--用户端  查询主题全部旅游攻略导航-->
+    <select id="themCondition" resultType="com.kawa.vo.StrategyCondition">
+        SELECT
+            theme_id refid,
+            theme_name NAME,
+            COUNT(*) total
+        FROM
+            strategy
+        GROUP BY
+            theme_id,
+            theme_name
+        ORDER BY
+            total DESC
+    </select>
+    <!--用户端-旅游攻略-排行榜单-->
+    <select id="ranks" resultType="com.kawa.entity.StrategyRank">
+
+    </select>
+</mapper>

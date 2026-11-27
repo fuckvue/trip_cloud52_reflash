@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>trip-modules</artifactId>
+        <groupId>com.kawa</groupId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>trip-modules-server-article-8020</artifactId>
+
+    <description>文章微服务(游记微服务)</description>
+
+
+    <dependencies>
+        <dependency>
+            <groupId>com.kawa</groupId>
+            <artifactId>trip-modules-api-article</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>com.kawa</groupId>
+            <artifactId>trip-common-auth</artifactId>
+            <version>1.0-SNAPSHOT</version>
+            <!--排除-->
+            <exclusions>
+                <exclusion>
+                    <groupId>com.kawa</groupId>
+                    <artifactId>trip-modules-api-user</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+        </dependency>
+        <!--七牛云 云存储 图片 文件等-->
+        <dependency>
+            <groupId>com.qiniu</groupId>
+            <artifactId>qiniu-java-sdk</artifactId>
+            <version>7.2.0</version>
+        </dependency>
+
+        <!--引入redis-->
+        <dependency>
+            <groupId>com.kawa</groupId>
+            <artifactId>trip-common-redis</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+
+    </dependencies>
+
+    <!--配置Maven静态资源过滤问题！ 加入该配置,dao层写SQL的xml文件可以放在src下-->
+    <build>
+        <resources>
+            <!-- 默认资源目录：bootstrap.yml 等配置必须打包进 jar -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+            </resource>
+            <resource>
+                <directory>src/main/java</directory><!--所在的目录-->
+                <includes><!--包括目录下的.properties,.xml文件都会扫描到-->
+                    <include>**/*.xml</include>
+                </includes>
+                <filtering>false</filtering>
+            </resource>
+        </resources>
+    </build>
+
+</project>

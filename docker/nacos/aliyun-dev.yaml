@@ -1,0 +1,10 @@
+# 阿里云短信配置（trip-user 用）
+# 这里的 key 是占位值：不填真实 key 时，发短信接口会调用失败，但服务可以正常启动
+aliyun:
+  accessKey:
+    id: LTAI5tDemoAccessKeyId
+    secret: DemoAccessKeySecret
+  dysms:
+    endpoint: dysmsapi.aliyuncs.com
+    templateCode: SMS_000000001
+    sign: 马蜂窝旅游

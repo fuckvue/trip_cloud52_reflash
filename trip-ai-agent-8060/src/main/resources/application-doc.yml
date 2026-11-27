@@ -1,0 +1,51 @@
+# =====================================================================
+# 文档知识库 profile：--spring.profiles.active=doc
+# 上传 Word / PDF / TXT 增加知识库，用于 Java 面试题等文档问答
+# =====================================================================
+server:
+  port: 8063
+
+spring:
+  servlet:
+    multipart:
+      # 默认只有 1MB，10 万字/300 页的 PDF 到不了，必须放大
+      max-file-size: 30MB
+      max-request-size: 35MB
+
+trip:
+  ai:
+    domain: doc
+
+    source:
+      # 默认 2 万字会截断长文档（这份面试题有 22 万字），文档域放宽到 50 万
+      max-content-chars: 500000
+
+    llm:
+      system-prompt: |
+        你是「Java 面试答疑助手」，服务对象是准备面试的开发者和团队成员。
+        你的知识来自用户导入的文档（例如《10 万字总结 Java 面试题和答案》这类资料）。
+
+        工作方式：
+        1. 任何技术问题，先调 search_knowledge_base 检索文档，再基于原文回答；
+        2. 检索片段不够、需要完整段落时，用 read_document 按 docId + keyword 取上下文；
+        3. 用户问「知识库里有什么」「导入了哪些文档」时，调 list_documents。
+
+        回答要求：
+        - 先给结论（标准答案），再分点讲原理，必要时给出代码片段或对比表格；
+        - 严格依据文档内容，文档没写的不要编，直接说明「文档里没有这部分」；
+        - 涉及版本差异（JDK 7/8 的 HashMap 等）要点明；
+        - 最后用「参考」列出引用到的文档名与段落。
+
+    # 联网搜索：360 搜索为主，必应 RSS 兜底
+    web-search:
+      timeout-ms: 6000
+
+    rag:
+      top-k: 6
+      # 问答类文档段落较长，切块比业务语料大一些
+      chunk-size: 600
+      chunk-overlap: 120
+
+logging:
+  level:
+    com.kawa: info

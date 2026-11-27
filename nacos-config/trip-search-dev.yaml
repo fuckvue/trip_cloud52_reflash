@@ -1,0 +1,20 @@
+# trip-search 服务（8050）：Elasticsearch
+server:
+  port: 8050
+
+spring:
+  elasticsearch:
+    rest:
+      uris: http://127.0.0.1:9200
+      connection-timeout: 5s
+      read-timeout: 30s
+
+# 数据初始化接口的校验 key（POST /es/init?key=...）
+es:
+  init:
+    key: trip-init-2024
+
+logging:
+  level:
+    com.kawa: info
+    org.elasticsearch.client: warn

@@ -1,0 +1,8 @@
+﻿**/target/
+**/logs/
+**/uploads/
+.idea/
+*.iml
+*.log
+local-env.bat
+.DS_Store

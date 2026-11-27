@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.kawa</groupId>
+    <artifactId>trip_cloud_52</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <modules>
+        <module>trip-gateway-9999</module>
+        <module>trip-common</module>
+        <module>trip-modules-api</module>
+        <module>trip-modules</module>
+        <!-- AI 智能体服务：Agent + MCP + RAG -->
+        <module>trip-ai-agent-8060</module>
+        <!-- 两个前端工程：已从 tomcat7 插件改为 Spring Boot 内嵌 Tomcat 可执行 jar -->
+        <module>trip-website-80</module>
+        <module>trip-mgr-website-82</module>
+    </modules>
+
+
+    <!--父工程-->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>2.3.2.RELEASE</version>
+    </parent>
+
+    <!-- pom 类型 -->
+    <packaging>pom</packaging>
+
+
+
+    <description>统一的父项目, 管理整个项目依赖的版本信息</description>
+
+    <!--依赖版本的锁定-->
+    <properties>
+        <maven.compiler.source>8</maven.compiler.source>
+        <maven.compiler.target>8</maven.compiler.target>
+        <!-- spring boot 的配置 -->
+        <java.version>1.8</java.version>
+        <!-- jwt 版本 -->
+        <jwt.version>0.9.1</jwt.version>
+
+        <!-- maven 本身的配置 -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+        <spring-cloud.version>Hoxton.SR8</spring-cloud.version>
+        <spring-cloud-alibaba.version>2.2.3.RELEASE</spring-cloud-alibaba.version>
+
+        <!-- mybatis-plus 版本 -->
+        <mybatis-plus.version>3.5.2</mybatis-plus.version>
+    </properties>
+
+
+    <!--
+      依赖管理标签
+      在这里面配置的标签, 只是管理了版本, 子项目中必须再重新导入该依赖的 groupId/artifactId 以后才会真正使用
+      效果: 可以让子类在添加依赖的时候 可以不用谢version号
+   -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.cloud</groupId>
+                <artifactId>spring-cloud-alibaba-dependencies</artifactId>
+                <version>${spring-cloud-alibaba.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.projectlombok</groupId>
+                <artifactId>lombok</artifactId>
+                <version>1.18.24</version>
+            </dependency>
+
+            <!-- 阿里JSON解析器 -->
+            <dependency>
+                <groupId>com.alibaba.fastjson2</groupId>
+                <artifactId>fastjson2</artifactId>
+                <version>2.0.25</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+
+
+</project>

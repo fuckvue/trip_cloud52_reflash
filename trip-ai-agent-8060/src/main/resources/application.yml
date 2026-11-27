@@ -1,0 +1,90 @@
+server:
+  port: 8060
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  application:
+    name: trip-ai-agent
+
+  # 注册到 Nacos 之后，网关就能用 lb://trip-ai-agent 转发 /ai/** 和 /mcp
+  # 独立运行（没装 Nacos）时保持 NACOS_ENABLED=false 即可
+  # 注意：discovery 的 namespace 留空 = public，和另外 6 个服务保持一致
+  #      （原项目只在 spring.cloud.nacos.config 里指定了命名空间，注册中心用的还是 public）
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_DISCOVERY_NAMESPACE:}
+        enabled: ${NACOS_ENABLED:false}
+        register-enabled: ${NACOS_ENABLED:false}
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/trip_article?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true&zeroDateTimeBehavior=convertToNull
+    username: ${TRIP_DB_USER:root}
+    password: ${TRIP_DB_PASSWORD:zjd123456}
+    # 启动时执行 db/ai-schema.sql，里面全是 CREATE TABLE IF NOT EXISTS，可重复执行
+    initialization-mode: always
+    schema: classpath:db/ai-schema.sql
+    continue-on-error: false
+    hikari:
+      maximum-pool-size: 8
+      minimum-idle: 2
+      connection-timeout: 10000
+
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+  mvc:
+    favicon:
+      enabled: false
+
+trip:
+  ai:
+    source:
+      schema: trip_article
+    llm:
+      enabled: ${TRIP_AI_LLM_ENABLED:true}
+      base-url: ${TRIP_AI_LLM_BASE_URL:https://api.deepseek.com/v1}
+      # 强烈建议用环境变量注入，不要提交到仓库
+      api-key: ${DEEPSEEK_API_KEY:}
+      model: ${TRIP_AI_LLM_MODEL:deepseek-chat}
+      temperature: 0.3
+      max-tool-rounds: 6
+      timeout-seconds: 60
+      max-tokens: 1200
+    embedding:
+      # 默认关闭：用内置哈希向量，离线可用
+      enabled: ${TRIP_AI_EMBEDDING_ENABLED:false}
+      base-url: ${TRIP_AI_EMBEDDING_BASE_URL:https://api.openai.com/v1}
+      api-key: ${TRIP_AI_EMBEDDING_API_KEY:}
+      model: ${TRIP_AI_EMBEDDING_MODEL:text-embedding-3-small}
+      dim: 768
+    rag:
+      auto-build: true
+      chunk-size: 400
+      chunk-overlap: 80
+      top-k: 5
+      min-score: 0.02
+      vector-weight: 0.65
+    agent:
+      max-history-messages: 12
+      max-tool-result-chars: 4000
+      log-chat: true
+    mcp:
+      server-name: trip-travel-mcp
+      server-version: 1.0.0
+    cors:
+      allowed-origins: "*"
+
+logging:
+  level:
+    root: INFO
+    com.kawa: INFO
+    org.springframework.jdbc.core: WARN
